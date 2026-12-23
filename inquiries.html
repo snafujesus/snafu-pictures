@@ -90,7 +90,10 @@
       <p class="subhead">Ask Zoltar / this gun for hire.</p>
     </div>
 
-    <form class="contact-form" id="contact-form" action="https://formspree.io/f/YOUR_FORM_ID" method="POST">
+    <form class="contact-form" id="contact-form" name="inquiries" method="POST" data-netlify="true" netlify-honeypot="bot-field">
+      <input type="hidden" name="form-name" value="inquiries">
+      <input type="hidden" name="subject" value="Website inquiry (%{submissionId})">
+      <p style="display:none"><label>Leave this empty: <input name="bot-field" tabindex="-1" autocomplete="off"></label></p>
 
       <div class="field-group">
         <label for="name">Name</label>
@@ -103,8 +106,8 @@
       </div>
 
       <div class="field-group">
-        <label for="subject">Subject</label>
-        <select id="subject" name="subject">
+        <label for="topic">Subject</label>
+        <select id="topic" name="topic">
           <option value="">— Select —</option>
           <option value="commission">Commission / Hire</option>
           <option value="licensing">Licensing</option>
@@ -121,6 +124,7 @@
 
       <button type="submit" class="submit-btn">Send It</button>
       <div class="success-msg" id="success-msg">Transmission received. We'll be in touch.</div>
+      <div class="success-msg" id="error-msg">That didn't go through. Please email <a href="mailto:cpnoll@snafupictures.com">cpnoll@snafupictures.com</a> instead.</div>
 
     </form>
   </div>
@@ -133,17 +137,28 @@
     const toggle=document.querySelector('.dropdown-toggle'),dd=document.querySelector('.dropdown');
     if(toggle&&dd){toggle.addEventListener('click',e=>{e.stopPropagation();dd.classList.toggle('open');});document.addEventListener('click',()=>dd.classList.remove('open'));}
 
-    // Form submission via Formspree (free tier, no backend needed)
+    // Form submission via Netlify Forms
     const form = document.getElementById('contact-form');
     const successMsg = document.getElementById('success-msg');
+    const errorMsg = document.getElementById('error-msg');
+    const sendBtn = form.querySelector('.submit-btn');
     form.addEventListener('submit', async e => {
       e.preventDefault();
-      const data = new FormData(form);
-      const res = await fetch(form.action, { method: 'POST', body: data, headers: { Accept: 'application/json' } });
-      if (res.ok) {
+      successMsg.style.display = errorMsg.style.display = 'none';
+      sendBtn.disabled = true;
+      try {
+        const res = await fetch('/', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+          body: new URLSearchParams(new FormData(form)).toString()
+        });
+        if (!res.ok) throw new Error(res.status);
         form.reset();
         successMsg.style.display = 'block';
+      } catch (err) {
+        errorMsg.style.display = 'block';
       }
+      sendBtn.disabled = false;
     });
   </script>
 </body>
